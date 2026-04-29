@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.dotnet_home/
+.tools/
+.git/
+.vs/
+.vscode/
+README.md

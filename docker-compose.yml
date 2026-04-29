@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: labfleet-api
+    depends_on:
+      - postgres
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      LABFLEET_DB_CONNECTION: Host=postgres;Port=5432;Database=labfleet;Username=labfleet;Password=labfleet
+    ports:
+      - "${LABFLEET_API_PORT:-8080}:8080"
+
+  postgres:
+    image: postgres:16
+    container_name: labfleet-postgres
+    environment:
+      POSTGRES_USER: labfleet
+      POSTGRES_PASSWORD: labfleet
+      POSTGRES_DB: labfleet
+    ports:
+      - "5432:5432"
+    volumes:
+      - labfleet-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  labfleet-postgres-data:

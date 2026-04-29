@@ -1,0 +1,6 @@
+@LabFleet.Api_HostAddress = http://localhost:8080
+
+GET {{LabFleet.Api_HostAddress}}/health
+Accept: application/json
+
+###

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LabFleet SignalR Test Client</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 24px;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    #status {
+      font-weight: 700;
+    }
+
+    #events {
+      display: grid;
+      gap: 10px;
+    }
+
+    .event {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .event strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LabFleet SignalR Test Client</h1>
+      <p>Connection: <span id="status">connecting...</span></p>
+    </div>
+    <button id="clear">Clear</button>
+  </header>
+
+  <main id="events"></main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+  <script>
+    const statusElement = document.getElementById("status");
+    const eventsElement = document.getElementById("events");
+    const clearButton = document.getElementById("clear");
+
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl("http://localhost:8080/hubs/fleet", { withCredentials: false })
+      .withAutomaticReconnect()
+      .build();
+
+    function renderEvent(name, payload) {
+      const eventElement = document.createElement("section");
+      eventElement.className = "event";
+      eventElement.innerHTML = `
+        <strong>${name}</strong>
+        <pre>${JSON.stringify(payload, null, 2)}</pre>
+      `;
+      eventsElement.prepend(eventElement);
+    }
+
+    ["DeviceStatusChanged", "TelemetryReceived", "CommandStatusChanged", "DeviceLogReceived"]
+      .forEach((eventName) => {
+        connection.on(eventName, (payload) => renderEvent(eventName, payload));
+      });
+
+    connection.onreconnecting(() => {
+      statusElement.textContent = "reconnecting";
+    });
+
+    connection.onreconnected(() => {
+      statusElement.textContent = "connected";
+    });
+
+    connection.onclose(() => {
+      statusElement.textContent = "disconnected";
+    });
+
+    clearButton.addEventListener("click", () => {
+      eventsElement.replaceChildren();
+    });
+
+    connection.start()
+      .then(() => {
+        statusElement.textContent = "connected";
+      })
+      .catch((error) => {
+        statusElement.textContent = "failed";
+        renderEvent("ConnectionError", { message: error.message });
+      });
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+.vscode/
+.dotnet_home/
+.tools/
+.run-*.log
