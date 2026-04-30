@@ -1,8 +1,8 @@
 # LabFleet Control
 
-LabFleet Control is the backend foundation for a Device Fleet Management System. The current setup includes architecture, API hosting, PostgreSQL connectivity, EF Core schema mapping, seed data, device management APIs, heartbeat monitoring, automatic offline detection, telemetry ingestion, telemetry history, remote command lifecycle management, device logs, audit trail queries, SignalR real-time updates, health checks, Swagger, and Docker.
+LabFleet Control is the backend foundation for a Device Fleet Management System. The current setup includes architecture, API hosting, PostgreSQL connectivity, EF Core schema mapping, seed data, device management APIs, heartbeat monitoring, automatic offline detection, telemetry ingestion, telemetry history, remote command lifecycle management, device logs, audit trail queries, SignalR real-time updates, health checks, Swagger, Docker, and a local ESP32 Wokwi simulator.
 
-A device simulator, frontend dashboard, and gRPC APIs are intentionally not implemented yet.
+A frontend dashboard and gRPC APIs are intentionally not implemented yet.
 
 ## Tech Stack
 
@@ -13,6 +13,7 @@ A device simulator, frontend dashboard, and gRPC APIs are intentionally not impl
 - Serilog
 - Health Checks
 - Docker and Docker Compose
+- Wokwi + PlatformIO ESP32 simulator
 
 ## Architecture
 
@@ -22,6 +23,37 @@ The solution uses a clean layered structure under `src/`:
 - `LabFleet.Application`: Application layer for future use cases, service contracts, validation, and orchestration.
 - `LabFleet.Domain`: Domain layer for future entities, value objects, enums, and domain rules.
 - `LabFleet.Infrastructure`: Infrastructure layer for EF Core, PostgreSQL access, migrations, external integrations, and persistence wiring.
+
+## ESP32 Simulator
+
+The local ESP32 simulator lives in `simulator/esp32-wokwi`. It runs in Wokwi with PlatformIO, connects to the local API through `http://host.wokwi.internal:8080`, and continuously posts heartbeat and telemetry data for a seeded GUID device.
+
+High-level simulator flow:
+
+```mermaid
+flowchart LR
+    subgraph Wokwi["Wokwi ESP32 Simulator"]
+        Esp32["ESP32 Arduino Firmware"]
+        Serial["Serial Logs<br/>Wokwi Terminal / RFC2217 :4000"]
+    end
+
+    subgraph LocalHost["Developer Machine"]
+        Api["LabFleet API<br/>localhost:8080"]
+        Db["PostgreSQL"]
+        SignalR["SignalR Test Client<br/>tools/signalr-test-client.html"]
+    end
+
+    Esp32 -->|"heartbeat + telemetry<br/>host.wokwi.internal:8080"| Api
+    Esp32 --> Serial
+    Api --> Db
+    Api -->|"DeviceStatusChanged<br/>TelemetryReceived"| SignalR
+```
+
+Simulation proof:
+
+![Wokwi simulator serial proof](asset/Screenshot%202026-04-30%20122716.png)
+
+![SignalR telemetry proof](asset/Screenshot%202026-04-30%20124353.png)
 
 ## Configuration
 

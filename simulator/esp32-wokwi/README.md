@@ -2,6 +2,38 @@
 
 Local ESP32 simulator for LabFleet Control. It connects to the backend API running on the developer machine through Wokwi's host bridge at `http://host.wokwi.internal:8080`.
 
+## High-Level Architecture
+
+```mermaid
+flowchart LR
+    subgraph DeveloperMachine["Developer Machine"]
+        Browser["SignalR Test Client<br/>tools/signalr-test-client.html"]
+        Api["LabFleet API<br/>http://localhost:8080"]
+        Db["PostgreSQL<br/>labfleet database"]
+    end
+
+    subgraph Wokwi["Wokwi Simulator"]
+        Esp32["ESP32 Firmware<br/>src/main.cpp"]
+        Serial["Serial Logs<br/>Wokwi Terminal / RFC2217 :4000"]
+    end
+
+    Esp32 -->|"POST /api/devices/{id}/heartbeat<br/>via host.wokwi.internal:8080"| Api
+    Esp32 -->|"POST /api/devices/{id}/telemetry<br/>via host.wokwi.internal:8080"| Api
+    Esp32 --> Serial
+    Api --> Db
+    Api -->|"DeviceStatusChanged<br/>TelemetryReceived"| Browser
+```
+
+## Simulation Proof
+
+Wokwi simulator running with the forwarded serial reader attached:
+
+![Wokwi simulator serial proof](../../asset/Screenshot%202026-04-30%20122716.png)
+
+SignalR monitor receiving simulator telemetry and device status updates:
+
+![SignalR telemetry proof](../../asset/Screenshot%202026-04-30%20124353.png)
+
 ## Setup
 
 Install VS Code extensions:
